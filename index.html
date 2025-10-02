@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Manajemen OSIS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .sidebar-link {
+            transition: all 0.2s ease;
+        }
+        .sidebar-link.active, .sidebar-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        .content-page {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-bg {
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+        .modal-box {
+            animation: slideUp 0.3s;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .status-menunggu { background-color: #fef3c7; color: #92400e; }
+        .status-disetujui { background-color: #d1fae5; color: #065f46; }
+        .status-ditolak { background-color: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <!-- Login Overlay -->
+    <div id="login-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-pink-500 to-blue-500 p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm text-center modal-box">
+            <h2 class="text-3xl font-bold mb-2 text-gray-800">Selamat Datang!</h2>
+            <p class="text-gray-500 mb-6">Silakan login untuk masuk ke sistem.</p>
+            <form id="login-form">
+                <div class="mb-4 text-left">
+                    <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+                    <input type="text" id="username" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-pink-500 focus:ring-pink-500" required>
+                </div>
+                <div class="mb-6 text-left">
+                    <label for="password" class="block text-sm font-medium text-gray-700">Jabatan (Password)</label>
+                    <input type="password" id="password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-pink-500 focus:ring-pink-500" required>
+                    <p class="text-xs text-gray-500 mt-1">Gunakan jabatan Anda (e.g., pembina, ketua osis).</p>
+                </div>
+                <p id="login-error" class="text-red-500 text-sm mb-4 hidden">Username atau Jabatan salah!</p>
+                <button type="submit" class="w-full bg-pink-500 text-white py-2.5 rounded-lg hover:bg-pink-600 font-semibold transition-colors">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App Wrapper (initially hidden) -->
+    <div id="main-app" class="flex h-screen bg-gray-100 hidden">
+        <!-- Sidebar -->
+        <div class="hidden md:flex flex-col w-64 bg-gradient-to-b from-pink-500 to-blue-500 text-white">
+            <div class="flex items-center justify-center h-20 border-b border-white/20">
+                <h1 class="text-2xl font-bold tracking-wider">Pengelolaan OSIS</h1>
+            </div>
+            <div class="flex flex-col flex-grow p-4 space-y-2">
+                <a href="#" id="nav-dashboard" class="sidebar-link flex items-center p-3 rounded-lg active">
+                    <i data-lucide="layout-dashboard"></i><span class="ml-3">Dashboard</span>
+                </a>
+                <a href="#" id="nav-proposal" class="sidebar-link flex items-center p-3 rounded-lg">
+                    <i data-lucide="file-text"></i><span class="ml-3">Proposal Kegiatan</span>
+                </a>
+                <a href="#" id="nav-keuangan" class="sidebar-link flex items-center p-3 rounded-lg">
+                    <i data-lucide="dollar-sign"></i><span class="ml-3">Laporan Keuangan</span>
+                </a>
+                <a href="#" id="nav-forum" class="sidebar-link flex items-center p-3 rounded-lg">
+                    <i data-lucide="messages-square"></i><span class="ml-3">Forum Diskusi</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex flex-col flex-1 overflow-y-auto">
+            <div class="flex items-center justify-between h-20 px-6 bg-white border-b">
+                 <button id="mobile-menu-button" class="md:hidden">
+                    <i data-lucide="menu" class="h-6 w-6"></i>
+                </button>
+                <h1 class="text-2xl font-semibold text-gray-800" id="pageTitle">Dashboard</h1>
+                <div class="flex items-center space-x-4">
+                    <span id="welcome-user" class="font-medium text-gray-600 text-right"></span>
+                    <img src="https://placehold.co/40x40/E91E63/FFFFFF?text=A" alt="Avatar" class="w-10 h-10 rounded-full">
+                    <button id="logout-btn" title="Logout" class="text-gray-500 hover:text-pink-500 transition-colors">
+                        <i data-lucide="log-out" class="h-6 w-6"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Sidebar -->
+             <div id="mobile-sidebar" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden">
+                <div class="flex flex-col w-64 bg-gradient-to-b from-pink-500 to-blue-500 text-white h-full p-4">
+                    <button id="close-mobile-menu" class="self-end mb-4"><i data-lucide="x"></i></button>
+                    <div class="flex flex-col space-y-2">
+                        <a href="#" id="mobile-nav-dashboard" class="sidebar-link flex items-center p-3 rounded-lg active">
+                            <i data-lucide="layout-dashboard"></i><span class="ml-3">Dashboard</span>
+                        </a>
+                        <a href="#" id="mobile-nav-proposal" class="sidebar-link flex items-center p-3 rounded-lg">
+                            <i data-lucide="file-text"></i><span class="ml-3">Proposal Kegiatan</span>
+                        </a>
+                        <a href="#" id="mobile-nav-keuangan" class="sidebar-link flex items-center p-3 rounded-lg">
+                            <i data-lucide="dollar-sign"></i><span class="ml-3">Laporan Keuangan</span>
+                        </a>
+                        <a href="#" id="mobile-nav-forum" class="sidebar-link flex items-center p-3 rounded-lg">
+                            <i data-lucide="messages-square"></i><span class="ml-3">Forum Diskusi</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 md:p-8">
+                <!-- Dashboard Page -->
+                <div id="page-dashboard" class="content-page">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                            <div class="flex items-center">
+                                <div class="p-3 bg-pink-100 rounded-full">
+                                    <i data-lucide="file-text" class="text-pink-500"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-lg font-semibold text-gray-800" id="dashboard-proposal-count">0</p>
+                                    <p class="text-gray-500">Total Proposal</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                            <div class="flex items-center">
+                                <div class="p-3 bg-blue-100 rounded-full">
+                                    <i data-lucide="wallet" class="text-blue-500"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-lg font-semibold text-gray-800" id="dashboard-kas">Rp 0</p>
+                                    <p class="text-gray-500">Total Kas OSIS</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                            <div class="flex items-center">
+                                <div class="p-3 bg-green-100 rounded-full">
+                                    <i data-lucide="check-circle-2" class="text-green-500"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-lg font-semibold text-gray-800" id="dashboard-proposal-approved">0</p>
+                                    <p class="text-gray-500">Proposal Disetujui</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-8 bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                        <h2 class="text-xl font-bold text-gray-800 mb-4">Aktivitas Terbaru</h2>
+                        <ul class="space-y-4" id="recent-activity-list">
+                            <!-- Activities will be injected here -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Proposal Page -->
+                <div id="page-proposal" class="content-page hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">Manajemen Proposal</h2>
+                        <button id="add-proposal-btn" class="bg-pink-500 text-white px-4 py-2 rounded-lg hover:bg-pink-600 flex items-center">
+                            <i data-lucide="plus" class="mr-2"></i>Buat Proposal
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="p-4 font-semibold">Nama Kegiatan</th>
+                                    <th class="p-4 font-semibold">Tanggal Diajukan</th>
+                                    <th class="p-4 font-semibold">Status</th>
+                                    <th class="p-4 font-semibold">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="proposal-list"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Keuangan Page -->
+                <div id="page-keuangan" class="content-page hidden">
+                     <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">Laporan Keuangan</h2>
+                        <button id="add-transaction-btn" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 flex items-center">
+                            <i data-lucide="plus" class="mr-2"></i>Tambah Transaksi
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="p-4 font-semibold">Tanggal</th>
+                                    <th class="p-4 font-semibold">Keterangan</th>
+                                    <th class="p-4 font-semibold">Tipe</th>
+                                    <th class="p-4 font-semibold">Jumlah</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transaction-list"></tbody>
+                        </table>
+                         <div class="p-4 bg-gray-50 font-bold text-lg text-right">
+                            Total Saldo: <span id="total-balance" class="text-green-600"></span>
+                        </div>
+                    </div>
+                </div>
+                
+                 <!-- Forum Page -->
+                <div id="page-forum" class="content-page hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">Forum Diskusi</h2>
+                        <button id="add-topic-btn" class="bg-pink-500 text-white px-4 py-2 rounded-lg hover:bg-pink-600 flex items-center">
+                            <i data-lucide="plus" class="mr-2"></i>Mulai Topik Baru
+                        </button>
+                    </div>
+                    <div class="space-y-4" id="forum-list">
+                        <!-- Forum topics will be injected here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modals -->
+    <div id="proposal-modal" class="fixed inset-0 z-40 hidden items-center justify-center modal-bg">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-lg modal-box">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Proposal Kegiatan Baru</h3>
+                <button class="close-modal-btn text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <form id="proposal-form">
+                <div class="mb-4">
+                    <label for="proposal-title" class="block text-sm font-medium text-gray-700">Nama Kegiatan</label>
+                    <input type="text" id="proposal-title" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-pink-500 focus:ring-pink-500" required>
+                </div>
+                <div class="mb-4">
+                    <label for="proposal-desc" class="block text-sm font-medium text-gray-700">Deskripsi Singkat</label>
+                    <textarea id="proposal-desc" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-pink-500 focus:ring-pink-500" required></textarea>
+                </div>
+                <div class="flex justify-end space-x-2">
+                    <button type="button" class="close-modal-btn px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-pink-500 text-white rounded-lg hover:bg-pink-600">Ajukan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="transaction-modal" class="fixed inset-0 z-40 hidden items-center justify-center modal-bg">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-lg modal-box">
+             <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Transaksi Baru</h3>
+                <button class="close-modal-btn text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <form id="transaction-form">
+                <div class="mb-4">
+                    <label for="transaction-desc" class="block text-sm font-medium text-gray-700">Keterangan</label>
+                    <input type="text" id="transaction-desc" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
+                </div>
+                <div class="mb-4">
+                    <label for="transaction-amount" class="block text-sm font-medium text-gray-700">Jumlah (Rp)</label>
+                    <input type="number" id="transaction-amount" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
+                </div>
+                <div class="mb-4">
+                     <label for="transaction-type" class="block text-sm font-medium text-gray-700">Tipe Transaksi</label>
+                     <select id="transaction-type" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        <option value="pemasukan">Pemasukan</option>
+                        <option value="pengeluaran">Pengeluaran</option>
+                    </select>
+                </div>
+                <div class="flex justify-end space-x-2">
+                    <button type="button" class="close-modal-btn px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="topic-modal" class="fixed inset-0 z-40 hidden items-center justify-center modal-bg">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-lg modal-box">
+             <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Topik Diskusi Baru</h3>
+                <button class="close-modal-btn text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <form id="topic-form">
+                <div class="mb-4">
+                    <label for="topic-title" class="block text-sm font-medium text-gray-700">Judul Topik</label>
+                    <input type="text" id="topic-title" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-pink-500 focus:ring-pink-500" required>
+                </div>
+                <div class="mb-4">
+                    <label for="topic-content" class="block text-sm font-medium text-gray-700">Isi Pesan</label>
+                    <textarea id="topic-content" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-pink-500 focus:ring-pink-500" required></textarea>
+                </div>
+                <div class="flex justify-end space-x-2">
+                    <button type="button" class="close-modal-btn px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-pink-500 text-white rounded-lg hover:bg-pink-600">Kirim</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        lucide.createIcons();
+
+        // --- STATE MANAGEMENT ---
+        let loggedInUser = null;
+        const validRoles = ['pembina', 'ketua osis', 'sekretaris osis', 'bendahara osis', 'anggota osis'];
+        let proposals = [
+            { id: 1, title: 'Lomba 17 Agustus', date: '2025-07-10', status: 'disetujui', submittedBy: 'Sekretaris' },
+            { id: 2, title: 'Class Meeting Semester Ganjil', date: '2025-07-15', status: 'menunggu', submittedBy: 'Sekretaris' },
+            { id: 3, title: 'Bakti Sosial Panti Asuhan', date: '2025-07-20', status: 'ditolak', submittedBy: 'Sekretaris' },
+        ];
+        let transactions = [
+            { id: 1, date: '2025-07-01', description: 'Dana Awal OSIS', type: 'pemasukan', amount: 3000000 },
+            { id: 2, date: '2025-07-18', description: 'Pembelian ATK Lomba 17an', type: 'pengeluaran', amount: 500000 },
+        ];
+        let forumTopics = [
+            { id: 1, title: 'Pembahasan teknis Lomba 17 Agustus', author: 'Ketua OSIS', date: '2025-07-11', replies: 5 },
+            { id: 2, title: 'Ide untuk acara Class Meeting', author: 'Anggota OSIS', date: '2025-07-16', replies: 12 },
+        ];
+
+        // --- UI ELEMENTS ---
+        const mainApp = document.getElementById('main-app');
+        const loginOverlay = document.getElementById('login-overlay');
+        const loginForm = document.getElementById('login-form');
+        const loginError = document.getElementById('login-error');
+        const logoutBtn = document.getElementById('logout-btn');
+        const pages = {
+            dashboard: document.getElementById('page-dashboard'),
+            proposal: document.getElementById('page-proposal'),
+            keuangan: document.getElementById('page-keuangan'),
+            forum: document.getElementById('page-forum')
+        };
+        const navLinks = document.querySelectorAll('.sidebar-link');
+        const mobileNavLinks = [
+            document.getElementById('mobile-nav-dashboard'),
+            document.getElementById('mobile-nav-proposal'),
+            document.getElementById('mobile-nav-keuangan'),
+            document.getElementById('mobile-nav-forum')
+        ];
+        const pageTitle = document.getElementById('pageTitle');
+        const welcomeUser = document.getElementById('welcome-user');
+        const userAvatar = document.querySelector('img[alt="Avatar"]');
+
+        // Modals
+        const proposalModal = document.getElementById('proposal-modal');
+        const transactionModal = document.getElementById('transaction-modal');
+        const topicModal = document.getElementById('topic-modal');
+        
+        // Mobile menu
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const closeMobileMenuButton = document.getElementById('close-mobile-menu');
+        const mobileSidebar = document.getElementById('mobile-sidebar');
+
+        // --- RENDER FUNCTIONS ---
+        const getStatusBadge = (status) => {
+            const statusMap = { menunggu: 'status-menunggu', disetujui: 'status-disetujui', ditolak: 'status-ditolak' };
+            const statusText = { menunggu: 'Menunggu', disetujui: 'Disetujui', ditolak: 'Ditolak' };
+            return `<span class="px-2 py-1 text-xs font-medium rounded-full ${statusMap[status] || ''}">${statusText[status] || 'Unknown'}</span>`;
+        };
+        
+        const renderProposals = () => {
+            document.getElementById('add-proposal-btn').style.display = loggedInUser?.role === 'sekretaris osis' ? 'flex' : 'none';
+            
+            const list = document.getElementById('proposal-list');
+            list.innerHTML = '';
+            proposals.forEach(p => {
+                const isPembina = loggedInUser?.role === 'pembina';
+                const actionButtons = isPembina && p.status === 'menunggu' ? `
+                    <button class="text-green-500 hover:text-green-700 mr-2" onclick="updateProposalStatus(${p.id}, 'disetujui')">Setujui</button>
+                    <button class="text-red-500 hover:text-red-700" onclick="updateProposalStatus(${p.id}, 'ditolak')">Tolak</button>
+                ` : `<button class="text-blue-500 hover:text-blue-700">Detail</button>`;
+
+                const row = `<tr class="border-b">
+                        <td class="p-4 font-medium">${p.title}</td>
+                        <td class="p-4 text-gray-600">${p.date}</td>
+                        <td class="p-4">${getStatusBadge(p.status)}</td>
+                        <td class="p-4">${actionButtons}</td>
+                    </tr>`;
+                list.innerHTML += row;
+            });
+        };
+        
+        window.updateProposalStatus = (id, newStatus) => {
+            const proposal = proposals.find(p => p.id === id);
+            if(proposal) {
+                proposal.status = newStatus;
+                renderAll();
+            }
+        };
+
+        const renderKeuangan = () => {
+            document.getElementById('add-transaction-btn').style.display = loggedInUser?.role === 'bendahara osis' ? 'flex' : 'none';
+
+            const list = document.getElementById('transaction-list');
+            let balance = 0;
+            list.innerHTML = '';
+            transactions.forEach(t => {
+                const isIncome = t.type === 'pemasukan';
+                balance += isIncome ? t.amount : -t.amount;
+                const row = `<tr class="border-b">
+                        <td class="p-4 text-gray-600">${t.date}</td>
+                        <td class="p-4 font-medium">${t.description}</td>
+                        <td class="p-4">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full ${isIncome ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                ${isIncome ? 'Pemasukan' : 'Pengeluaran'}
+                            </span>
+                        </td>
+                        <td class="p-4 font-medium text-right ${isIncome ? 'text-green-600' : 'text-red-600'}">
+                            ${isIncome ? '+' : '-'} Rp ${t.amount.toLocaleString('id-ID')}
+                        </td>
+                    </tr>`;
+                list.innerHTML += row;
+            });
+            document.getElementById('total-balance').textContent = `Rp ${balance.toLocaleString('id-ID')}`;
+            document.getElementById('dashboard-kas').textContent = `Rp ${balance.toLocaleString('id-ID')}`;
+        };
+
+        const renderForum = () => {
+            const list = document.getElementById('forum-list');
+            list.innerHTML = '';
+            if (forumTopics.length === 0) {
+                list.innerHTML = '<div class="text-center p-8 bg-white rounded-lg shadow-sm"><p class="text-gray-500">Belum ada topik diskusi. Mulai yang pertama!</p></div>';
+                return;
+            }
+            forumTopics.forEach(topic => {
+                const topicCard = `
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200 flex justify-between items-center hover:shadow-md transition-shadow">
+                        <div>
+                            <h3 class="font-bold text-lg text-gray-800">${topic.title}</h3>
+                            <p class="text-sm text-gray-500">Oleh: ${topic.author} - ${topic.date}</p>
+                        </div>
+                        <div class="text-center flex-shrink-0 ml-4">
+                            <p class="font-bold text-blue-500 text-xl">${topic.replies}</p>
+                            <p class="text-sm text-gray-500">Balasan</p>
+                        </div>
+                    </div>
+                `;
+                list.innerHTML += topicCard;
+            });
+        };
+
+        const renderDashboard = () => {
+            document.getElementById('dashboard-proposal-count').textContent = proposals.length;
+            const approvedCount = proposals.filter(p => p.status === 'disetujui').length;
+            document.getElementById('dashboard-proposal-approved').textContent = approvedCount;
+
+            const recentActivityList = document.getElementById('recent-activity-list');
+            recentActivityList.innerHTML = '';
+            const recentActivities = [
+                ...proposals.map(p => ({ date: p.date, text: `Proposal "${p.title}" diajukan.`, type: 'proposal' })),
+                ...transactions.map(t => ({ date: t.date, text: `Transaksi: ${t.description}`, type: 'keuangan' }))
+            ].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 4);
+            
+            if (recentActivities.length === 0) {
+                recentActivityList.innerHTML = '<p class="text-gray-500">Belum ada aktivitas terbaru.</p>';
+                return;
+            }
+
+            recentActivities.forEach(act => {
+                const icon = act.type === 'proposal' 
+                    ? `<i data-lucide="file-text" class="text-pink-500"></i>`
+                    : `<i data-lucide="dollar-sign" class="text-blue-500"></i>`;
+                const item = `
+                    <li class="flex items-center py-2 border-b last:border-b-0">
+                        <div class="p-2 bg-gray-100 rounded-full mr-4">${icon}</div>
+                        <div>
+                            <p class="text-gray-800">${act.text}</p>
+                            <p class="text-sm text-gray-500">${act.date}</p>
+                        </div>
+                    </li>
+                `;
+                recentActivityList.innerHTML += item;
+            });
+            lucide.createIcons();
+        };
+
+        const renderAll = () => {
+            renderDashboard();
+            renderProposals();
+            renderKeuangan();
+            renderForum();
+        };
+
+        // --- PAGE NAVIGATION ---
+        const showPage = (pageId) => {
+            Object.values(pages).forEach(page => page.classList.add('hidden'));
+            if (pages[pageId]) pages[pageId].classList.remove('hidden');
+            const titles = { dashboard: 'Dashboard', proposal: 'Proposal Kegiatan', keuangan: 'Laporan Keuangan', forum: 'Forum Diskusi' };
+            pageTitle.textContent = titles[pageId] || 'Dashboard';
+            [...navLinks, ...mobileNavLinks].forEach(link => {
+                link.classList.remove('active');
+                if (link.id.includes(pageId)) link.classList.add('active');
+            });
+            mobileSidebar.classList.add('hidden');
+        };
+
+        navLinks.forEach(link => link.addEventListener('click', (e) => { e.preventDefault(); showPage(e.currentTarget.id.split('-')[1]); }));
+        mobileNavLinks.forEach(link => link.addEventListener('click', (e) => { e.preventDefault(); showPage(e.currentTarget.id.split('-')[2]); }));
+        
+        // --- LOGIN & LOGOUT LOGIC ---
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim().toLowerCase();
+            loginError.classList.add('hidden');
+
+            if (username && validRoles.includes(password)) {
+                loggedInUser = { username: username, role: password };
+                loginOverlay.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+
+                const roleName = loggedInUser.role.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+                welcomeUser.innerHTML = `${loggedInUser.username}<br><span class="text-xs text-gray-500">${roleName}</span>`;
+                const initial = loggedInUser.username.charAt(0).toUpperCase();
+                userAvatar.src = `https://placehold.co/40x40/E91E63/FFFFFF?text=${initial}`;
+                
+                showPage('dashboard');
+                renderAll();
+            } else {
+                loginError.classList.remove('hidden');
+            }
+        });
+        
+        logoutBtn.addEventListener('click', () => {
+            loggedInUser = null;
+            mainApp.classList.add('hidden');
+            loginOverlay.classList.remove('hidden');
+            loginForm.reset();
+        });
+
+
+        // --- MODAL HANDLING & FORM SUBMISSIONS ---
+        const openModal = (modal) => modal.style.display = 'flex';
+        const closeModal = (modal) => modal.style.display = 'none';
+
+        document.getElementById('add-proposal-btn').addEventListener('click', () => openModal(proposalModal));
+        document.getElementById('add-transaction-btn').addEventListener('click', () => openModal(transactionModal));
+        document.getElementById('add-topic-btn').addEventListener('click', () => openModal(topicModal));
+        document.querySelectorAll('.close-modal-btn').forEach(btn => btn.addEventListener('click', (e) => closeModal(e.target.closest('.modal-bg'))));
+
+        document.getElementById('proposal-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newProposal = {
+                id: proposals.length + 1,
+                title: document.getElementById('proposal-title').value,
+                date: new Date().toISOString().split('T')[0], status: 'menunggu',
+                submittedBy: loggedInUser.username
+            };
+            proposals.push(newProposal);
+            renderAll();
+            closeModal(proposalModal);
+            e.target.reset();
+        });
+        
+        document.getElementById('transaction-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newTransaction = {
+                id: transactions.length + 1, date: new Date().toISOString().split('T')[0],
+                description: document.getElementById('transaction-desc').value,
+                type: document.getElementById('transaction-type').value,
+                amount: parseInt(document.getElementById('transaction-amount').value)
+            };
+            transactions.push(newTransaction);
+            renderAll();
+            closeModal(transactionModal);
+            e.target.reset();
+        });
+
+        document.getElementById('topic-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const roleName = loggedInUser.role.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+            const newTopic = {
+                id: forumTopics.length + 1,
+                title: document.getElementById('topic-title').value,
+                author: `${loggedInUser.username} (${roleName})`,
+                date: new Date().toISOString().split('T')[0],
+                replies: 0
+            };
+            forumTopics.push(newTopic);
+            renderAll();
+            closeModal(topicModal);
+            e.target.reset();
+        });
+        
+        // --- MOBILE MENU ---
+        mobileMenuButton.addEventListener('click', () => mobileSidebar.classList.remove('hidden'));
+        closeMobileMenuButton.addEventListener('click', () => mobileSidebar.classList.add('hidden'));
+        mobileSidebar.addEventListener('click', (e) => { if(e.target === mobileSidebar) mobileSidebar.classList.add('hidden'); });
+
+    });
+</script>
+</body>
+</html>
+
+
